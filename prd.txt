@@ -1,78 +1,74 @@
 Claude – Project Manager directive:
 
-**Current goal:** Protect the existing research framework and preserve project history.
+**Current goal:** Convert genuine Exness tick quotes into validated M15 candles for BTCUSD and USTEC.
+
+The supplied files contain:
+- BTCUSD: approximately 2.34 million quotes.
+- USTEC: approximately 4.28 million quotes.
+- Columns: Exness, Symbol, Timestamp, Bid, Ask.
+- Timestamps: UTC with millisecond precision.
+- These are tick quotes, NOT OHLC candles.
 
 Tasks (do only these):
 
-1. Check whether Git is initialized in the current workspace.
+1. Inspect the existing data loader and configuration. Confirm the two CSVs are available in the workspace's `data/` directory. If absent, report the blocker. Do not download replacements.
 
-2. If not initialized, run `git init`.
+2. Add a minimal, memory-efficient streaming converter that:
+   - Validates timestamps, symbols, and bid/ask prices.
+   - Rejects malformed or out-of-order quotes.
+   - Aggregates quotes into UTC-aligned M15 candles.
+   - Uses bid prices for OHLC.
+   - Records quote count and average bid/ask spread per candle.
+   - Preserves the original files.
 
-3. Review `.gitignore` to exclude:
-   - Virtual environments
-   - Python caches
-   - Credentials and secrets
-   - Raw market datasets
-   - Generated research outputs
+3. Do not fabricate candles during market closures or missing-data intervals. Report gaps separately.
 
-4. Preserve the existing `prd.txt` and its complete status report. Do not overwrite or truncate it.
+4. Add focused synthetic tests for candle boundaries, OHLC correctness, spreads, symbol mismatches, and invalid quotes.
 
-5. Stage only appropriate project files and create an initial local Git commit. If Git author identity is unavailable, report that blocker without inventing an identity.
-
-6. Confirm that all existing project files remain intact.
+5. Run the converter on both real datasets only if they are available locally. Report candle counts, coverage, gaps, and validation errors.
 
 Constraints:
-- Do not change trading logic, data loaders, or tests.
-- Do not install dependencies.
-- Do not create a GitHub repository or push anything.
-- Do not print full files or Git history.
-- Make only the necessary changes.
-- Keep token usage minimal.
+- Only create or modify files required for conversion and its tests.
+- Do not rewrite unrelated files.
+- Use standard-library streaming where practical.
+- Do not implement strategies or backtesting.
+- Do not assume trading costs beyond observed bid/ask spreads.
+- Do not introduce ML, dashboards, or broker connectivity.
+- Do not print full files or datasets.
+- Preserve existing tests.
+- Do not modify prd.txt.
 
 Respond with only the necessary code changes and a 4-bullet summary. No long explanations.
 
 ---
 
-# Status report to PM / Quant Lead (2026-12-31)
+# CURRENT PROGRESS REPORT
 
-**Bottom line:** The configuration and historical data loading requested so far are built, and all 47 tests pass. Every test uses synthetic data. No genuine Exness file has been loaded yet, so the data layer is not ready to support research conclusions.
+Updated 2026-12-31 22:38 (+03:00). This section is rewritten after each task; the requirements above stay unchanged. Full detail: `PROJECT_STATUS.md`.
 
-## Delivered
+**Overall status:** full-year data validation PASS (GO); M15 conversion of the full-year files IN PROGRESS since 22:38.
 
-| Directive | Result |
-|---|---|
-| Instruments | NAS100 CFD (possible broker symbol `US100`) and BTCUSD are the only two configured, each with independent settings. |
-| Broker | Exness is set for both. MT5 symbol, contract size, spread, leverage, commission, swaps and trading sessions are configurable, and all are still unset. |
-| CSV loading | `load_bars()` reads timestamp, OHLC and optional volume. |
-| Timestamps | An explicit UTC offset is required, and everything is normalized to UTC. |
-| MT5 exports | `load_mt5_bars()` reads tab-separated exports with separate date and time columns. The caller must supply the source timezone. |
+**Completed work**
+- NAS100 CFD and BTCUSD configuration for Exness; all contract specifications still unset.
+- CSV and MT5 loaders with strict validation and UTC timestamps.
+- Tick-to-M15 converter (`src/quantlab/ticks.py`), run on January 2026: 2,976 BTCUSD and 1,916 USTEC candles, no rejected quotes.
 
-## Data integrity rules
+**Tests:** 62 of 62 passed on the last full run (2026-12-31, about 21:55). Project code has not changed since.
 
-- The first invalid record stops the whole load, with the file and line number. Nothing is dropped, sorted, filled or repaired.
-- Rejected: missing columns or OHLC values, invalid, duplicate or out-of-order timestamps, and highs/lows that do not bound open and close.
-- Also rejected, beyond the directives: non-positive prices, negative volume, and rows with too many values.
-- Duplicates and ordering are checked after conversion to UTC.
-- MT5 local times that are repeated or skipped at a clock change are rejected, because the correct UTC time cannot be known.
+**Full-year 2026 validation (every row read)**
+- BTCUSD: 43,871,856 quotes. USTEC: 234,786,993 quotes. Both run from 1 January to 30 December with no missing months.
+- No malformed, invalid, mismatched or out-of-order quotes.
+- Quotes repeating the previous timestamp: 85,269 BTCUSD and 15,265,568 USTEC; 84,537 and 211,165 of these are identical rows. All kept.
+- Silences of 15 minutes or more: 2 BTCUSD, 259 USTEC; not classified as closures or missing data.
 
-## Limitations that affect research
+**Blockers and risks**
+- No current blocker.
+- Commission, swaps, contract sizes and trading sessions are unknown. USTEC gaps look like closures but are unverified.
+- Only 2026 is available. Drive C: has 8.1 GB free.
 
-1. **Costs are unknown.** No spread, commission or swap values are set, so no net performance figure can be produced yet.
-2. **The source timezone is unconfirmed.** A wrong value would shift every bar without raising an error, corrupting session, open/close and overnight analysis.
-3. **Gaps are not detected.** Missing bars pass silently. This matters for NAS100 session breaks and for BTCUSD weekends.
-4. **Volume is MT5 tick volume** (a count of price updates), not traded volume. The MT5 `<SPREAD>` column is ignored.
-5. **Price side is not recorded.** MT5 charts are normally built from bid prices; confirm this for these symbols before modelling fills.
-6. **Clock changes can block a file.** If the server timezone observes daylight saving, a BTCUSD export covering the repeated hour will be rejected.
-7. **Format coverage is narrow.** MT5 exports without a `<TIME>` column are rejected, and the expected layout has not been checked against a real export.
+**Key decisions**
+- Reject invalid data rather than repair it; never fabricate candles.
+- Reject timestamps without a timezone (they were first read as UTC; changed because that was ambiguous).
+- Use bid prices for candles; record spread separately.
 
-## Needed from you
-
-1. One genuine Exness MT5 export for each instrument.
-2. The Exness server timezone for the export period, including any daylight-saving rule, with its source.
-3. The exact MT5 symbols and contract specifications for the account type to be used.
-
-## Recommended next directive
-
-Load one real export per instrument and add a report of missing bars that does not alter the data. I suggest holding strategy and backtesting work until the timezone and costs are confirmed.
-
-**Housekeeping:** `README.md` and the `pyproject.toml` description still say "NASDAQ"; they were outside the permitted scope. The project is not under version control, so there is no change history to audit or roll back to.
+**Next step:** finish the conversion and verify the candles.
