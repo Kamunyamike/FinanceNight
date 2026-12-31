@@ -1,0 +1,39 @@
+# Market definitions. Each market is independent.
+# Broker specs left unset load as None, meaning "pending broker confirmation".
+# Fill them in from the Exness MT5 contract specification; do not guess.
+
+[markets.NAS100]
+asset_class = "equity_index_cfd"  # Nasdaq-100 CFD, broker-dependent
+instrument = "NAS100"
+timezone = "America/New_York"
+currency = "USD"
+
+[markets.NAS100.broker]
+name = "Exness"
+possible_symbols = ["NAS100", "US100"]
+# mt5_symbol =
+# contract_size =
+# spread =
+# leverage =
+# commission =
+# swap_long =
+# swap_short =
+# trading_sessions =
+
+[markets.BTCUSD]
+asset_class = "crypto"
+instrument = "BTCUSD"
+timezone = "UTC"
+currency = "USD"
+
+[markets.BTCUSD.broker]
+name = "Exness"
+possible_symbols = ["BTCUSD"]
+# mt5_symbol =
+# contract_size =
+# spread =
+# leverage =
+# commission =
+# swap_long =
+# swap_short =
+# trading_sessions =

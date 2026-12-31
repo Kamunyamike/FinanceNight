@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.env
+data/
+.vscode/
+env/
+
+# Credentials and secrets
+.env.*
+*.pem
+*.key
+credentials*
+secrets*
+
+# Raw market datasets (including MT5 exports)
+*.csv
+*.tsv
+*.parquet
+*.hst
+*.hcc
+
+# Generated research outputs
+outputs/
+results/
+reports/
